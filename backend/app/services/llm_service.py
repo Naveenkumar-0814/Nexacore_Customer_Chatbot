@@ -59,29 +59,38 @@ def generate_support_reply(
         f"### Latest Customer Message\n{question}"
     )
 
-    try:
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                response_mime_type="application/json",
-                response_schema=ChatModelOutput,
-                temperature=0.2,
-            ),
-        )
-        data = json.loads(response.text)
-        return ChatModelOutput(**data)
-    except Exception as exc:
-        logger.warning("Gemini chat reply fallback triggered: %s", exc)
-        return ChatModelOutput(
-            reply=(
-                "I want to make sure you get the right answer from our team. "
-                "Please open a support ticket below and a specialist will follow up shortly."
-            ),
-            needs_human=True,
-            escalation_reason="AI assistant encountered an error generating a verified reply.",
-        )
+    models_to_try = [settings.gemini_model]
+    if "gemini-3.5-flash" not in models_to_try:
+        models_to_try.append("gemini-3.5-flash")
+
+    last_exc: Exception | None = None
+    for model_name in models_to_try:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    response_mime_type="application/json",
+                    response_schema=ChatModelOutput,
+                    temperature=0.2,
+                ),
+            )
+            data = json.loads(response.text)
+            return ChatModelOutput(**data)
+        except Exception as exc:
+            last_exc = exc
+            logger.warning("Gemini model %s failed: %s", model_name, exc)
+
+    logger.warning("Gemini chat reply fallback triggered: %s", last_exc)
+    return ChatModelOutput(
+        reply=(
+            "I want to make sure you get the right answer from our team. "
+            "Please open a support ticket below and a specialist will follow up shortly."
+        ),
+        needs_human=True,
+        escalation_reason="AI assistant encountered an error generating a verified reply.",
+    )
 
 
 def generate_ticket_metadata(history: list[dict]) -> TicketMetadataOutput:

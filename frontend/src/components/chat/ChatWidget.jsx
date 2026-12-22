@@ -109,7 +109,7 @@ export default function ChatWidget() {
             <h2 className="text-sm font-semibold">AI Support Assistant</h2>
             <p className="flex items-center gap-1 text-[11px] text-slate-300">
               <Sparkles className="h-3 w-3 text-emerald-400" />
-              Powered by RAG + Gemini
+              Online · Typically replies in seconds
             </p>
           </div>
         </div>

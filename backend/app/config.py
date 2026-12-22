@@ -10,7 +10,9 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dim: int = 384
 
     hf_api_token: str = ""
     hf_embedding_model: str = "BAAI/bge-small-en-v1.5"

@@ -1,3 +1,5 @@
+import json
+import math
 from io import BytesIO
 from pypdf import PdfReader
 from app.database import get_supabase
@@ -83,6 +85,15 @@ def ingest_document(title: str, file_name: str, file_bytes: bytes) -> dict:
     return document
 
 
+def _cosine_similarity(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(y * y for y in b))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
 def retrieve_relevant_chunks(
     query: str,
     match_threshold: float = 0.35,
@@ -100,11 +111,33 @@ def retrieve_relevant_chunks(
         },
     ).execute()
 
-    return [
-        SourceChunk(
-            document_id=row["document_id"],
-            content=row["content"],
-            similarity=float(row["similarity"]),
-        )
-        for row in (res.data or [])
-    ]
+    if res.data:
+        return [
+            SourceChunk(
+                document_id=row["document_id"],
+                content=row["content"],
+                similarity=float(row["similarity"]),
+            )
+            for row in res.data
+        ]
+
+    # Exact fallback: guards against ivfflat returning 0 rows on small tables (<1000 chunks).
+    rows = supabase.table("document_chunks").select("document_id, content, embedding").execute().data or []
+    scored: list[SourceChunk] = []
+    for row in rows:
+        emb = row.get("embedding")
+        if isinstance(emb, str):
+            emb = json.loads(emb)
+        if not emb:
+            continue
+        sim = _cosine_similarity(query_vector, emb)
+        if sim > match_threshold:
+            scored.append(
+                SourceChunk(
+                    document_id=row["document_id"],
+                    content=row["content"],
+                    similarity=float(sim),
+                )
+            )
+    scored.sort(key=lambda c: c.similarity, reverse=True)
+    return scored[:match_count]

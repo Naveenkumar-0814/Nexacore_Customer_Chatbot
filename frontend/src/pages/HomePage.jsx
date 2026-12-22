@@ -47,26 +47,26 @@ export default function HomePage() {
             Customer support that resolves first and escalates smartly.
           </h1>
           <p className="text-base leading-relaxed text-slate-600">
-            Ask questions grounded in your uploaded company FAQs and policy docs. When an issue
-            needs a human, the assistant summarizes the chat, assigns category &amp; priority,
-            creates a ticket, and triggers email notifications via n8n.
+            Ask questions about pricing, billing, accounts, or policies and get accurate answers
+            right away. If something needs a specialist, we&apos;ll open a support ticket with your
+            conversation summary and keep you updated by email.
           </p>
 
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3 lg:grid-cols-1">
             <FeatureRow
               icon={ShieldCheck}
-              title="Knowledge-base RAG"
-              desc="Supabase pgvector + HuggingFace BGE-small embeddings"
+              title="Instant answers, 24/7"
+              desc="Get clear help on plans, accounts, and policies anytime"
             />
             <FeatureRow
               icon={Ticket}
-              title="Auto ticket triage"
-              desc="Gemini assigns category, priority, and 2–3 bullet summaries"
+              title="Seamless human handoff"
+              desc="Complex issues are escalated directly to our support team"
             />
             <FeatureRow
               icon={MailCheck}
-              title="n8n email automation"
-              desc="Customer confirmation + instant staff alert emails"
+              title="Email confirmations & updates"
+              desc="Receive your ticket number and follow-ups right in your inbox"
             />
           </div>
         </div>

@@ -24,8 +24,7 @@ create table if not exists document_chunks (
 );
 
 create index if not exists document_chunks_embedding_idx
-  on document_chunks using ivfflat (embedding vector_cosine_ops)
-  with (lists = 100);
+  on document_chunks using hnsw (embedding vector_cosine_ops);
 
 -- 3. Conversations
 create table if not exists conversations (
