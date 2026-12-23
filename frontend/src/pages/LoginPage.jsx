@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Loader2, Shield } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Loader2, Shield } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 export default function LoginPage() {
@@ -78,14 +78,6 @@ export default function LoginPage() {
             Sign In
           </button>
         </form>
-
-        <Link
-          to="/"
-          className="mt-5 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-[#0B1221]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to chatbot
-        </Link>
       </div>
     </div>
   );
