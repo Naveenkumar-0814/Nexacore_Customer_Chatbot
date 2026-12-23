@@ -16,8 +16,12 @@ frontend/dist/
 dist/
 *.log
 
-# OS / IDE
+# OS / IDE / temp files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+~$*
+
+# Large raw PDFs (indexed into Supabase pgvector)
+sample_docs/NexaCore_Service_Portfolio.pdf

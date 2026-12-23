@@ -5,9 +5,9 @@ import MessageBubble from "./MessageBubble";
 import EscalationCard from "./EscalationCard";
 
 const QUICK_PROMPTS = [
-  "What plans and pricing do you offer?",
-  "How do I reset my password?",
-  "I was charged twice on my invoice and need a refund.",
+  "What are your 6 core AI capabilities?",
+  "How does the 30-day pilot work?",
+  "How do you automate Hospitals & Healthcare?",
 ];
 
 export default function ChatWidget() {
@@ -17,7 +17,7 @@ export default function ChatWidget() {
       id: "welcome",
       sender: "ai",
       content:
-        "Hi! I'm your AI support assistant. Ask me anything about pricing, accounts, or policies — and if you need a human agent, I'll create a ticket for you right here.",
+        "Hi! Welcome to NexaCore IT PRO. Ask me about our AI Automation Stack, any of our 48 industries, or our 30-day pilot — and if you need a specialist, I'll open a ticket right here.",
       sources: [],
     },
   ]);
@@ -106,9 +106,9 @@ export default function ChatWidget() {
             <MessageSquare className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold">AI Support Assistant</h2>
+            <h2 className="text-sm font-semibold">NexaCore AI Assistant</h2>
             <p className="flex items-center gap-1 text-[11px] text-slate-300">
-              <Sparkles className="h-3 w-3 text-emerald-400" />
+              <Sparkles className="h-3 w-3 text-[#C5A059]" />
               Online · Typically replies in seconds
             </p>
           </div>
