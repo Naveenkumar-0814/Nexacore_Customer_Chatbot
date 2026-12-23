@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   BarChart3,
   BookOpen,
@@ -88,12 +88,6 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              to="/"
-              className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
-            >
-              Open Chatbot
-            </Link>
             <button
               onClick={loadData}
               className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
