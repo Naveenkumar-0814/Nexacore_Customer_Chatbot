@@ -118,9 +118,11 @@ export default function FloatingChatWidget({
           {/* Header (NexaCore Deep Navy + Gold) */}
           <div className="flex items-center justify-between border-b border-[#C5A059]/30 bg-[#0B1221] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#C5A059]/50 bg-[#C5A059]/15 text-[#C5A059]">
-                <Sparkles className="h-4 w-4" />
-              </div>
+              <img
+                src="/nexacore-bot.jpg"
+                alt="NexaCore AI"
+                className="h-9 w-9 rounded-full border border-[#C5A059]/60 object-cover shadow-sm"
+              />
               <div>
                 <h2 className="text-sm font-semibold tracking-tight">NexaCore AI Assistant</h2>
                 <p className="text-[11px] text-slate-300">Online · Replies in seconds</p>
@@ -217,20 +219,26 @@ export default function FloatingChatWidget({
         </div>
       )}
 
-      {/* Floating Toggle Button (sits right above "Message us on WhatsApp") */}
+      {/* Floating Toggle Button with 3D Robot Mascot (sits above "Message us on WhatsApp") */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-2 rounded-full border border-[#C5A059]/60 bg-[#0B1221] px-4 py-2.5 text-xs font-semibold text-white shadow-lg transition hover:scale-[1.02] hover:bg-[#16233d]"
+        className="group inline-flex items-center gap-2.5 rounded-full border border-[#C5A059]/70 bg-[#0B1221] py-1.5 pl-1.5 pr-4 text-xs font-semibold text-white shadow-xl transition hover:scale-[1.03] hover:border-[#E5C98B] hover:bg-[#16233d]"
       >
         {open ? (
           <>
-            <X className="h-4 w-4 text-[#C5A059]" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C5A059]/15 text-[#C5A059]">
+              <X className="h-4 w-4" />
+            </span>
             Close Assistant
           </>
         ) : (
           <>
-            <MessageSquare className="h-4 w-4 text-[#C5A059]" />
+            <img
+              src="/nexacore-bot.jpg"
+              alt="NexaCore AI Assistant"
+              className="animate-nexacore-float h-10 w-10 rounded-full border border-[#C5A059]/60 object-cover shadow-md transition group-hover:scale-105"
+            />
             Ask NexaCore AI
           </>
         )}

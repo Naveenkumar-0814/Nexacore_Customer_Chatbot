@@ -36,6 +36,8 @@ export interface NexaCoreChatWidgetProps {
   apiBaseUrl: string;
   /** Tailwind bottom offset class to sit right above "Message us on WhatsApp". */
   bottomOffsetClass?: string;
+  /** Path or URL to the 3D robot mascot image (copy nexacore-bot.jpg into public/). */
+  avatarUrl?: string;
 }
 
 const QUICK_PROMPTS = [
@@ -47,6 +49,7 @@ const QUICK_PROMPTS = [
 export default function NexaCoreChatWidget({
   apiBaseUrl,
   bottomOffsetClass = "bottom-20",
+  avatarUrl = "/nexacore-bot.jpg",
 }: NexaCoreChatWidgetProps) {
   const [open, setOpen] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -187,11 +190,11 @@ export default function NexaCoreChatWidget({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#C5A059]/30 bg-[#0B1221] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#C5A059]/50 bg-[#C5A059]/15 text-[#C5A059]">
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6l-5 3.6 1.9-5.8L4 8.8h6.1z" />
-                </svg>
-              </div>
+              <img
+                src={avatarUrl}
+                alt="NexaCore AI"
+                className="h-9 w-9 rounded-full border border-[#C5A059]/60 object-cover shadow-sm"
+              />
               <div>
                 <h2 className="text-sm font-semibold leading-tight">NexaCore AI Assistant</h2>
                 <p className="text-[11px] text-slate-300">Online · Replies in seconds</p>
@@ -347,24 +350,28 @@ export default function NexaCoreChatWidget({
         </div>
       )}
 
-      {/* Toggle Button (positioned above "Message us on WhatsApp") */}
+      {/* Toggle Button with 3D Robot Mascot (positioned above "Message us on WhatsApp") */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#C5A059]/60 bg-[#0B1221] px-4 py-2.5 text-xs font-semibold text-white shadow-lg transition hover:scale-[1.02] hover:bg-[#16233d]"
+        className="group inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#C5A059]/70 bg-[#0B1221] py-1.5 pl-1.5 pr-4 text-xs font-semibold text-white shadow-xl transition hover:scale-[1.03] hover:border-[#E5C98B] hover:bg-[#16233d]"
       >
         {open ? (
           <>
-            <svg className="h-4 w-4 text-[#C5A059]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C5A059]/15 text-[#C5A059]">
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </span>
             Close Assistant
           </>
         ) : (
           <>
-            <svg className="h-4 w-4 text-[#C5A059]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
+            <img
+              src={avatarUrl}
+              alt="NexaCore AI Assistant"
+              className="h-10 w-10 rounded-full border border-[#C5A059]/60 object-cover shadow-md transition group-hover:scale-105"
+            />
             Ask NexaCore AI
           </>
         )}
