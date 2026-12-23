@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 from typing import Type, TypeVar
 import httpx
 from google import genai
@@ -145,12 +146,17 @@ def _run_with_fallback(
             )
 
     for label, fn in steps:
-        try:
-            result = fn()
-            logger.info("LLM response served by %s", label)
-            return result
-        except Exception as exc:
-            logger.warning("LLM provider %s failed: %s", label, exc)
+        for attempt in range(2):
+            try:
+                result = fn()
+                logger.info("LLM response served by %s", label)
+                return result
+            except Exception as exc:
+                logger.warning("LLM provider %s (attempt %d) failed: %s", label, attempt + 1, exc)
+                if attempt == 0 and ("503" in str(exc) or "UNAVAILABLE" in str(exc)):
+                    time.sleep(1.5)
+                    continue
+                break
 
     return None
 
@@ -165,12 +171,12 @@ def generate_support_reply(
 
     system_instruction = (
         f"You are the AI customer support assistant for {settings.company_name}. "
-        "Answer ONLY using the provided Knowledge Base Context. Never invent policies, prices, or guarantees. "
-        "Keep answers friendly, clear, and concise.\n"
-        "Set needs_human=true when ANY of the following apply:\n"
-        "- The answer is not clearly present in the Knowledge Base Context.\n"
-        "- The customer reports a billing dispute, duplicate charge, refund request, outage, security issue, or account lockout.\n"
-        "- The customer explicitly asks to speak to a human/support agent or open a ticket.\n"
+        "Answer helpfully and concisely using the provided Knowledge Base Context. Never invent policies, prices, or guarantees. "
+        "Default to answering the question directly (needs_human=false) whenever relevant information is in the context.\n"
+        "Set needs_human=true ONLY when:\n"
+        "- The user asks a deeper/custom question that genuinely cannot be answered from the Knowledge Base Context.\n"
+        "- The customer reports a billing dispute, duplicate charge, refund request, outage, security issue, or requests a custom quote/pilot call.\n"
+        "- The customer explicitly asks to speak to a human/support agent or raise a support ticket.\n"
         "When needs_human=true, acknowledge the issue and invite them to open a support ticket."
     )
 
@@ -186,11 +192,11 @@ def generate_support_reply(
 
     return ChatModelOutput(
         reply=(
-            "I want to make sure you get the right answer from our team. "
-            "Please open a support ticket below and a specialist will follow up shortly."
+            "I'm experiencing a brief moment of high traffic right now. "
+            "Please send your question again in a few seconds — or type 'raise a ticket' if you'd like to connect with our team."
         ),
-        needs_human=True,
-        escalation_reason="AI assistant encountered an error generating a verified reply.",
+        needs_human=False,
+        escalation_reason=None,
     )
 
 

@@ -233,7 +233,7 @@ export default function NexaCoreChatWidget({
     return (
       <>
         <style>{WIDGET_STYLES}</style>
-        <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white font-sans shadow-2xl sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-48px)] sm:w-[380px] sm:rounded-2xl">
+        <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white font-sans text-slate-900 shadow-2xl sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-48px)] sm:w-[380px] sm:rounded-2xl">
           {/* Header */}
           <div className="flex h-16 shrink-0 items-center justify-between bg-[#0B1221] px-4 text-white">
             <div className="flex items-center gap-3">
@@ -383,7 +383,7 @@ export default function NexaCoreChatWidget({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about AI solutions, industries, or pilots..."
-              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none transition focus:border-[#0B1221] focus:bg-white focus:ring-1 focus:ring-[#C5A059]"
+              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#0B1221] focus:bg-white focus:ring-1 focus:ring-[#C5A059]"
             />
             <button
               type="submit"
