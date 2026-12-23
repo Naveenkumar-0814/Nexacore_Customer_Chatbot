@@ -1,7 +1,11 @@
 /**
- * Self-contained Drop-in AI Chat Widget for nexacoreit.in
+ * Self-contained Drop-in 3D Mascot AI Chat Widget for nexacoreit.in
  * Compatible with: React 19, TypeScript, Vite 7, Tailwind CSS 4, Lenis & GSAP.
- * Zero extra dependencies required (uses native fetch + inline SVG icons).
+ * Zero extra dependencies required (uses native fetch + inline SVGs).
+ *
+ * Assets to copy into NexaCore's `public/` folder:
+ *   - frontend/public/nexacore-bot.png   (transparent 3D mascot for closed button)
+ *   - frontend/public/nexacore-bot.jpg   (navy avatar for open chat header)
  *
  * Usage inside NexaCore's App.tsx / Layout.tsx (right next to the WhatsApp button):
  *
@@ -36,7 +40,9 @@ export interface NexaCoreChatWidgetProps {
   apiBaseUrl: string;
   /** Tailwind bottom offset class to sit right above "Message us on WhatsApp". */
   bottomOffsetClass?: string;
-  /** Path or URL to the 3D robot mascot image (copy nexacore-bot.jpg into public/). */
+  /** Transparent 3D mascot PNG shown when closed. */
+  mascotUrl?: string;
+  /** Circular avatar image shown in the open chat header. */
   avatarUrl?: string;
 }
 
@@ -46,12 +52,49 @@ const QUICK_PROMPTS = [
   "What solutions do you have for Hospitals?",
 ];
 
+const ROTATING_TIPS = [
+  "Ask NexaCore AI!",
+  "48 industries mapped",
+  "Start a 30-day pilot?",
+  "Need a specialist?",
+];
+
+const WIDGET_STYLES = `
+@keyframes nexacore-mascot-bob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(-6px) rotate(-3deg); }
+  50% { transform: translateY(-2px) rotate(0deg); }
+  75% { transform: translateY(-6px) rotate(3deg); }
+}
+.nc-mascot-bob {
+  animation: nexacore-mascot-bob 2.2s ease-in-out infinite;
+  filter: drop-shadow(0px 8px 14px rgba(0, 0, 0, 0.35));
+}
+.nc-mascot-bob:hover {
+  animation-play-state: paused;
+}
+@keyframes nexacore-tip-pop {
+  0% { opacity: 0; transform: scale(0.6) translateY(4px); }
+  12% { opacity: 1; transform: scale(1.06) translateY(0); }
+  22%, 85% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(0.75) translateY(2px); }
+}
+.nc-tip-pop {
+  animation: nexacore-tip-pop 3.6s ease-in-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nc-mascot-bob, .nc-tip-pop { animation: none; }
+}
+`;
+
 export default function NexaCoreChatWidget({
   apiBaseUrl,
   bottomOffsetClass = "bottom-20",
+  mascotUrl = "/nexacore-bot.png",
   avatarUrl = "/nexacore-bot.jpg",
 }: NexaCoreChatWidgetProps) {
   const [open, setOpen] = useState(false);
+  const [tipIndex, setTipIndex] = useState(0);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -78,6 +121,14 @@ export default function NexaCoreChatWidget({
   useEffect(() => {
     fetch(`${base}/health`).catch(() => null);
   }, [base]);
+
+  useEffect(() => {
+    if (open) return undefined;
+    const timer = setInterval(() => {
+      setTipIndex((prev) => (prev + 1) % ROTATING_TIPS.length);
+    }, 3600);
+    return () => clearInterval(timer);
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -111,12 +162,7 @@ export default function NexaCoreChatWidget({
       setConversationId(data.conversation_id);
       setMessages((prev) => [
         ...prev,
-        {
-          id: data.message_id,
-          sender: "ai",
-          content: data.reply,
-          sources: data.sources || [],
-        },
+        { id: data.message_id, sender: "ai", content: data.reply, sources: data.sources || [] },
       ]);
       if (data.has_existing_ticket && data.existing_ticket_number && !createdTicket) {
         setCreatedTicket({
@@ -183,21 +229,25 @@ export default function NexaCoreChatWidget({
     setError("");
   };
 
-  return (
-    <div className={`fixed ${bottomOffsetClass} right-5 z-50 flex flex-col items-end font-sans`}>
-      {open && (
-        <div className="mb-3 flex h-[540px] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-[#C5A059]/40 bg-slate-50 shadow-2xl">
+  if (open) {
+    return (
+      <>
+        <style>{WIDGET_STYLES}</style>
+        <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white font-sans shadow-2xl sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-48px)] sm:w-[380px] sm:rounded-2xl">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#C5A059]/30 bg-[#0B1221] px-4 py-3 text-white">
-            <div className="flex items-center gap-2.5">
+          <div className="flex h-16 shrink-0 items-center justify-between bg-[#0B1221] px-4 text-white">
+            <div className="flex items-center gap-3">
               <img
                 src={avatarUrl}
                 alt="NexaCore AI"
-                className="h-9 w-9 rounded-full border border-[#C5A059]/60 object-cover shadow-sm"
+                className="h-10 w-10 rounded-full border-2 border-white/90 object-cover shadow-sm"
               />
               <div>
-                <h2 className="text-sm font-semibold leading-tight">NexaCore AI Assistant</h2>
-                <p className="text-[11px] text-slate-300">Online · Replies in seconds</p>
+                <h2 className="text-sm font-bold leading-tight">NexaCore AI</h2>
+                <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-200">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  Online · 24/7 Support
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -205,7 +255,7 @@ export default function NexaCoreChatWidget({
                 type="button"
                 onClick={handleReset}
                 title="New chat"
-                className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 transition hover:bg-white/15"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -215,18 +265,18 @@ export default function NexaCoreChatWidget({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                title="Minimize"
-                className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                title="Close"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 transition hover:bg-white/15"
               >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               </button>
             </div>
           </div>
 
-          {/* Messages (data-lenis-prevent stops Lenis smooth scroll hijacking) */}
-          <div data-lenis-prevent className="flex-1 space-y-3 overflow-y-auto p-3.5">
+          {/* Messages */}
+          <div data-lenis-prevent className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
             {messages.map((msg) => {
               const isUser = msg.sender === "customer";
               return (
@@ -247,7 +297,7 @@ export default function NexaCoreChatWidget({
             {loading && (
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#C5A059] border-t-transparent" />
-                <span>Thinking...</span>
+                <span>Checking our automation playbook...</span>
               </div>
             )}
 
@@ -290,7 +340,7 @@ export default function NexaCoreChatWidget({
                   <button
                     type="submit"
                     disabled={creatingTicket}
-                    className="rounded-lg bg-[#0B1221] px-3 py-2 text-xs font-semibold text-[#C5A059] transition hover:bg-[#16233d] disabled:opacity-60"
+                    className="cursor-pointer rounded-lg bg-[#0B1221] px-3 py-2 text-xs font-semibold text-[#C5A059] transition hover:bg-[#16233d] disabled:opacity-60"
                   >
                     {creatingTicket ? "Creating ticket..." : "Create Support Ticket"}
                   </button>
@@ -306,15 +356,14 @@ export default function NexaCoreChatWidget({
             <div ref={bottomRef} />
           </div>
 
-          {/* Quick prompts */}
           {messages.length === 1 && (
-            <div className="flex flex-wrap gap-1.5 border-t border-slate-200 bg-white px-3 py-2">
+            <div className="flex flex-wrap gap-1.5 border-t border-slate-100 bg-white px-3.5 py-2.5">
               {QUICK_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => handleSend(prompt)}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-700 transition hover:border-[#C5A059] hover:bg-[#C5A059]/10"
+                  className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-[#C5A059] hover:bg-[#C5A059]/10 hover:text-[#0B1221]"
                 >
                   {prompt}
                 </button>
@@ -322,25 +371,24 @@ export default function NexaCoreChatWidget({
             </div>
           )}
 
-          {/* Input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-center gap-2 border-t border-slate-200 bg-white p-2.5"
+            className="flex items-center gap-2 border-t border-slate-200 bg-white p-3"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about AI solutions, industries, or pilots..."
-              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none transition focus:border-[#0B1221] focus:bg-white focus:ring-1 focus:ring-[#C5A059]"
+              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none transition focus:border-[#0B1221] focus:bg-white focus:ring-1 focus:ring-[#C5A059]"
             />
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B1221] text-[#C5A059] transition hover:bg-[#16233d] disabled:opacity-50"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#0B1221] text-[#C5A059] transition hover:bg-[#16233d] disabled:opacity-50"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" />
@@ -348,34 +396,34 @@ export default function NexaCoreChatWidget({
             </button>
           </form>
         </div>
-      )}
+      </>
+    );
+  }
 
-      {/* Toggle Button with 3D Robot Mascot (positioned above "Message us on WhatsApp") */}
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="group inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#C5A059]/70 bg-[#0B1221] py-1.5 pl-1.5 pr-4 text-xs font-semibold text-white shadow-xl transition hover:scale-[1.03] hover:border-[#E5C98B] hover:bg-[#16233d]"
-      >
-        {open ? (
-          <>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C5A059]/15 text-[#C5A059]">
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </span>
-            Close Assistant
-          </>
-        ) : (
-          <>
-            <img
-              src={avatarUrl}
-              alt="NexaCore AI Assistant"
-              className="h-10 w-10 rounded-full border border-[#C5A059]/60 object-cover shadow-md transition group-hover:scale-105"
-            />
-            Ask NexaCore AI
-          </>
-        )}
-      </button>
-    </div>
+  return (
+    <>
+      <style>{WIDGET_STYLES}</style>
+      <div className={`fixed ${bottomOffsetClass} right-4 z-40 sm:right-6`}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open NexaCore AI Assistant"
+          className="group relative flex cursor-pointer items-center justify-center bg-transparent p-0 outline-none transition-transform duration-300 hover:scale-105"
+        >
+          <span
+            key={tipIndex}
+            className="nc-tip-pop pointer-events-none absolute right-[82%] top-[6%] whitespace-nowrap rounded-[12px_12px_2px_12px] border-[1.5px] border-[#C5A059] bg-white px-2.5 py-1 font-sans text-[11px] font-bold leading-tight text-[#0B1221] shadow-md"
+          >
+            {ROTATING_TIPS[tipIndex]}
+          </span>
+          <img
+            src={mascotUrl}
+            alt="Ask NexaCore AI"
+            className="nc-mascot-bob h-[92px] w-[92px] select-none object-contain sm:h-[112px] sm:w-[112px]"
+            draggable={false}
+          />
+        </button>
+      </div>
+    </>
   );
 }

@@ -8,16 +8,60 @@
   }
 }
 
-@keyframes nexacore-float {
+/* Floating 3D mascot gentle bounce + sway (pauses on hover) */
+@keyframes nexacore-mascot-bob {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-6px) rotate(-3deg);
   }
   50% {
-    transform: translateY(-5px);
+    transform: translateY(-2px) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-6px) rotate(3deg);
   }
 }
 
-.animate-nexacore-float {
-  animation: nexacore-float 3s ease-in-out infinite;
+.animate-nexacore-bob {
+  animation: nexacore-mascot-bob 2.2s ease-in-out infinite;
+  filter: drop-shadow(0px 8px 14px rgba(0, 0, 0, 0.35));
+}
+
+.animate-nexacore-bob:hover {
+  animation-play-state: paused;
+}
+
+/* Rotating speech bubble pop animation */
+@keyframes nexacore-tip-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(4px);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.06) translateY(0);
+  }
+  22%,
+  85% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.75) translateY(2px);
+  }
+}
+
+.animate-nexacore-tip {
+  animation: nexacore-tip-pop 3.6s ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-nexacore-bob,
+  .animate-nexacore-tip {
+    animation: none;
+  }
 }
