@@ -1,11 +1,15 @@
 import json
 import logging
+from typing import Type, TypeVar
+import httpx
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 from app.config import get_settings
 from app.schemas import ChatModelOutput, SourceChunk, TicketMetadataOutput
 
 logger = logging.getLogger(__name__)
+T = TypeVar("T", bound=BaseModel)
 
 
 def _get_client() -> genai.Client:
@@ -33,6 +37,124 @@ def _format_context(chunks: list[SourceChunk]) -> str:
     )
 
 
+def _call_ollama_json(
+    system_instruction: str,
+    prompt: str,
+    schema_cls: Type[T],
+    temperature: float = 0.2,
+) -> T:
+    """Call self-hosted Ollama /api/chat with JSON output and validate against Pydantic schema."""
+    settings = get_settings()
+    if not settings.ollama_base_url:
+        raise RuntimeError("OLLAMA_BASE_URL is not configured.")
+
+    schema_json = json.dumps(schema_cls.model_json_schema())
+    url = f"{settings.ollama_base_url.rstrip('/')}/api/chat"
+    payload = {
+        "model": settings.ollama_model,
+        "stream": False,
+        "format": "json",
+        "options": {"temperature": temperature},
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    f"{system_instruction}\n\n"
+                    f"Respond ONLY with valid JSON matching this schema:\n{schema_json}"
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ],
+    }
+
+    with httpx.Client(timeout=45.0) as client:
+        response = client.post(url, json=payload)
+        response.raise_for_status()
+        content = response.json()["message"]["content"]
+
+    data = json.loads(content)
+    return schema_cls(**data)
+
+
+def _call_gemini_json(
+    model_name: str,
+    system_instruction: str,
+    prompt: str,
+    schema_cls: Type[T],
+    temperature: float = 0.2,
+) -> T:
+    client = _get_client()
+    response = client.models.generate_content(
+        model=model_name,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            response_mime_type="application/json",
+            response_schema=schema_cls,
+            temperature=temperature,
+        ),
+    )
+    data = json.loads(response.text)
+    return schema_cls(**data)
+
+
+def _run_with_fallback(
+    system_instruction: str,
+    prompt: str,
+    schema_cls: Type[T],
+    temperature: float = 0.2,
+) -> T | None:
+    """Try providers in priority order: Gemini -> Ollama (or Ollama -> Gemini when configured)."""
+    settings = get_settings()
+    gemini_models = [settings.gemini_model]
+    if "gemini-3.5-flash" not in gemini_models:
+        gemini_models.append("gemini-3.5-flash")
+
+    steps: list[tuple[str, callable]] = []
+    if settings.llm_primary.lower() == "ollama":
+        if settings.ollama_base_url:
+            steps.append(
+                (
+                    f"ollama:{settings.ollama_model}",
+                    lambda: _call_ollama_json(system_instruction, prompt, schema_cls, temperature),
+                )
+            )
+        if settings.gemini_api_key:
+            for model_name in gemini_models:
+                steps.append(
+                    (
+                        f"gemini:{model_name}",
+                        lambda m=model_name: _call_gemini_json(m, system_instruction, prompt, schema_cls, temperature),
+                    )
+                )
+    else:
+        if settings.gemini_api_key:
+            for model_name in gemini_models:
+                steps.append(
+                    (
+                        f"gemini:{model_name}",
+                        lambda m=model_name: _call_gemini_json(m, system_instruction, prompt, schema_cls, temperature),
+                    )
+                )
+        if settings.ollama_base_url:
+            steps.append(
+                (
+                    f"ollama:{settings.ollama_model}",
+                    lambda: _call_ollama_json(system_instruction, prompt, schema_cls, temperature),
+                )
+            )
+
+    for label, fn in steps:
+        try:
+            result = fn()
+            logger.info("LLM response served by %s", label)
+            return result
+        except Exception as exc:
+            logger.warning("LLM provider %s failed: %s", label, exc)
+
+    return None
+
+
 def generate_support_reply(
     question: str,
     context_chunks: list[SourceChunk],
@@ -40,7 +162,6 @@ def generate_support_reply(
 ) -> ChatModelOutput:
     """Answer strictly from retrieved context and decide whether human escalation is needed."""
     settings = get_settings()
-    client = _get_client()
 
     system_instruction = (
         f"You are the AI customer support assistant for {settings.company_name}. "
@@ -59,30 +180,10 @@ def generate_support_reply(
         f"### Latest Customer Message\n{question}"
     )
 
-    models_to_try = [settings.gemini_model]
-    if "gemini-3.5-flash" not in models_to_try:
-        models_to_try.append("gemini-3.5-flash")
+    result = _run_with_fallback(system_instruction, prompt, ChatModelOutput, temperature=0.2)
+    if result is not None:
+        return result
 
-    last_exc: Exception | None = None
-    for model_name in models_to_try:
-        try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_instruction,
-                    response_mime_type="application/json",
-                    response_schema=ChatModelOutput,
-                    temperature=0.2,
-                ),
-            )
-            data = json.loads(response.text)
-            return ChatModelOutput(**data)
-        except Exception as exc:
-            last_exc = exc
-            logger.warning("Gemini model %s failed: %s", model_name, exc)
-
-    logger.warning("Gemini chat reply fallback triggered: %s", last_exc)
     return ChatModelOutput(
         reply=(
             "I want to make sure you get the right answer from our team. "
@@ -95,9 +196,6 @@ def generate_support_reply(
 
 def generate_ticket_metadata(history: list[dict]) -> TicketMetadataOutput:
     """Classify issue category, assign priority, and summarize the chat into 2-3 bullet points."""
-    settings = get_settings()
-    client = _get_client()
-
     system_instruction = (
         "You triage customer support conversations into structured tickets.\n"
         "Priority rubric:\n"
@@ -110,28 +208,17 @@ def generate_ticket_metadata(history: list[dict]) -> TicketMetadataOutput:
 
     prompt = f"### Full Conversation Transcript\n{_format_history(history, limit=25)}"
 
-    try:
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                response_mime_type="application/json",
-                response_schema=TicketMetadataOutput,
-                temperature=0.1,
-            ),
-        )
-        data = json.loads(response.text)
-        return TicketMetadataOutput(**data)
-    except Exception as exc:
-        logger.warning("Gemini ticket metadata fallback triggered: %s", exc)
-        last_msg = history[-1]["content"][:80] if history else "Customer requested human support"
-        return TicketMetadataOutput(
-            subject=f"Support Request: {last_msg[:50]}",
-            category="General",
-            priority="Medium",
-            summary_bullets=[
-                "Customer requested assistance from the support team.",
-                f"Latest message: {last_msg}",
-            ],
-        )
+    result = _run_with_fallback(system_instruction, prompt, TicketMetadataOutput, temperature=0.1)
+    if result is not None:
+        return result
+
+    last_msg = history[-1]["content"][:80] if history else "Customer requested human support"
+    return TicketMetadataOutput(
+        subject=f"Support Request: {last_msg[:50]}",
+        category="General",
+        priority="Medium",
+        summary_bullets=[
+            "Customer requested assistance from the support team.",
+            f"Latest message: {last_msg}",
+        ],
+    )

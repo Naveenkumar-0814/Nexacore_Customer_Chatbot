@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 384
 
+    # Optional self-hosted Ollama fallback (or primary when llm_primary="ollama")
+    llm_primary: str = "gemini"  # "gemini" | "ollama"
+    ollama_base_url: str = ""    # e.g. http://ollama:11434 or http://127.0.0.1:11434
+    ollama_model: str = "qwen2.5:3b"
+
     hf_api_token: str = ""
     hf_embedding_model: str = "BAAI/bge-small-en-v1.5"
 
