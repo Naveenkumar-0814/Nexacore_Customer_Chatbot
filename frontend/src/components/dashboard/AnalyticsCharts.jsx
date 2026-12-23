@@ -37,7 +37,7 @@ export default function AnalyticsCharts({ analytics }) {
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="count" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="count" fill="#0B1221" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -49,7 +49,7 @@ export default function AnalyticsCharts({ analytics }) {
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="count" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="count" fill="#C5A059" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -62,7 +62,7 @@ export default function AnalyticsCharts({ analytics }) {
             <XAxis dataKey="date" tick={{ fontSize: 11 }} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
             <Tooltip />
-            <Line type="monotone" dataKey="count" stroke="#0f172a" strokeWidth={2} dot={{ r: 3 }} />
+            <Line type="monotone" dataKey="count" stroke="#0B1221" strokeWidth={2.5} dot={{ r: 3.5, fill: "#C5A059" }} />
           </LineChart>
         </ResponsiveContainer>
       </ChartCard>
