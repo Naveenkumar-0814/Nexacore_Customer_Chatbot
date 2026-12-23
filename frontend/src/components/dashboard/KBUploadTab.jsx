@@ -26,7 +26,7 @@ export default function KBUploadTab({ documents, onRefresh }) {
       e.target.reset();
       onRefresh?.();
     } catch (err) {
-      setError(err?.response?.data?.detail || "Upload failed. Check backend logs and HF_API_TOKEN.");
+      setError(err?.response?.data?.detail || "Upload failed. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -47,13 +47,12 @@ export default function KBUploadTab({ documents, onRefresh }) {
         onSubmit={handleUpload}
         className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
       >
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <UploadCloud className="h-4 w-4 text-indigo-600" />
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-[#0B1221]">
+          <UploadCloud className="h-4 w-4 text-[#C5A059]" />
           Upload Company Knowledge Base Document
         </h3>
         <p className="mt-1 text-xs text-slate-500">
-          Supported formats: PDF, TXT, Markdown. Files are automatically chunked, embedded via
-          HuggingFace BGE-small, and stored in Supabase pgvector.
+          Supported formats: PDF, TXT, Markdown. Uploaded documents are automatically indexed for the AI assistant.
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -73,7 +72,7 @@ export default function KBUploadTab({ documents, onRefresh }) {
           <button
             type="submit"
             disabled={uploading}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B1221] px-4 py-2 text-xs font-semibold text-[#C5A059] transition hover:bg-[#16233d] disabled:opacity-60"
           >
             {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {uploading ? "Embedding..." : "Upload & Index"}
