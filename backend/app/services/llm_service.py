@@ -49,21 +49,15 @@ def _call_ollama_json(
     if not settings.ollama_base_url:
         raise RuntimeError("OLLAMA_BASE_URL is not configured.")
 
-    schema_json = json.dumps(schema_cls.model_json_schema())
+    schema_dict = schema_cls.model_json_schema()
     url = f"{settings.ollama_base_url.rstrip('/')}/api/chat"
     payload = {
         "model": settings.ollama_model,
         "stream": False,
-        "format": "json",
+        "format": schema_dict,
         "options": {"temperature": temperature},
         "messages": [
-            {
-                "role": "system",
-                "content": (
-                    f"{system_instruction}\n\n"
-                    f"Respond ONLY with valid JSON matching this schema:\n{schema_json}"
-                ),
-            },
+            {"role": "system", "content": system_instruction},
             {"role": "user", "content": prompt},
         ],
     }
