@@ -303,7 +303,7 @@ export default function NexaCoreChatWidget({
 
             {createdTicket && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-                <p className="font-semibold">Ticket {createdTicket.ticket_number} created</p>
+                <p className="font-semibold">Ticket created</p>
                 <p className="mt-1 text-emerald-800">
                   Thank you for your response! Our team will review your concern and get back to you shortly. A
                   confirmation email has been sent to {createdTicket.customer_email}.

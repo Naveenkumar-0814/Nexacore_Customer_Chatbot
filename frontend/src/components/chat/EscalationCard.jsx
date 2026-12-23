@@ -13,7 +13,7 @@ export default function EscalationCard({ conversationId, reason, createdTicket, 
       <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
         <div className="flex items-center gap-2 font-semibold">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          Ticket {createdTicket.ticket_number} created
+          Ticket created
         </div>
         <p className="mt-1 text-xs text-emerald-800">
           Thank you for your response! Our team will review your concern and get back to you
