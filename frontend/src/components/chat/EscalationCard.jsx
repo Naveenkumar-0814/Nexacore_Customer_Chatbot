@@ -16,9 +16,9 @@ export default function EscalationCard({ conversationId, reason, createdTicket, 
           Ticket {createdTicket.ticket_number} created
         </div>
         <p className="mt-1 text-xs text-emerald-800">
-          Confirmation sent to <span className="font-medium">{createdTicket.customer_email}</span>.
-          Category: <span className="font-medium">{createdTicket.category}</span> · Priority:{" "}
-          <span className="font-medium">{createdTicket.priority}</span>.
+          Thank you for your response! Our team will review your concern and get back to you
+          shortly. A confirmation email has been sent to{" "}
+          <span className="font-medium">{createdTicket.customer_email}</span>.
         </p>
       </div>
     );
