@@ -176,11 +176,9 @@ export default function NexaCoreChatWidget({
       if (data.needs_human) {
         setNeedsHuman(true);
         setEscalationReason(data.escalation_reason || null);
-        setSuggestions([]);
-      } else if (Array.isArray(data.follow_up_questions) && data.follow_up_questions.length > 0) {
+      }
+      if (Array.isArray(data.follow_up_questions) && data.follow_up_questions.length > 0) {
         setSuggestions(data.follow_up_questions);
-      } else {
-        setSuggestions([]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reach support assistant.");
@@ -363,7 +361,7 @@ export default function NexaCoreChatWidget({
             <div ref={bottomRef} />
           </div>
 
-          {!loading && !needsHuman && !createdTicket && suggestions.length > 0 && (
+          {!loading && suggestions.length > 0 && (
             <div className="flex flex-wrap gap-1.5 border-t border-slate-100 bg-white px-3.5 py-2.5">
               {suggestions.map((prompt) => (
                 <button

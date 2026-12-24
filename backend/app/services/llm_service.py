@@ -240,8 +240,8 @@ def generate_support_reply(
         "- The customer reports a billing dispute, duplicate charge, refund request, outage, security issue, or requests a custom quote/pilot call.\n"
         "- The customer explicitly asks to speak to a human/support agent or raise a support ticket.\n"
         "When needs_human=true, acknowledge the issue and invite them to open a support ticket.\n"
-        "Always include 2 to 3 short, clickable follow_up_questions (max 9 words each) relevant to what the user just asked and the retrieved context. "
-        "Keep them crisp (e.g., 'How does the 30-day pilot work?', 'Which languages are supported?'). Leave empty if needs_human=true."
+        "Always include 2 to 3 short, clickable follow_up_questions (max 9 words each) relevant to what the user just asked and the retrieved context, even when needs_human=true so the user can keep exploring related topics. "
+        "Keep them crisp (e.g., 'How does the 30-day pilot work?', 'Which languages are supported?')."
     )
 
     prompt = (
