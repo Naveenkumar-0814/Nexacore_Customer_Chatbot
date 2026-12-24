@@ -1,3 +1,4 @@
+from functools import lru_cache
 import json
 import logging
 import time
@@ -13,6 +14,7 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 
+@lru_cache
 def _get_client() -> genai.Client:
     settings = get_settings()
     if not settings.gemini_api_key:
@@ -29,11 +31,11 @@ def _format_history(history: list[dict], limit: int = 10) -> str:
     return "\n".join(lines) if lines else "(No prior messages)"
 
 
-def _format_context(chunks: list[SourceChunk]) -> str:
+def _format_context(chunks: list[SourceChunk], max_chars_per_chunk: int = 3200) -> str:
     if not chunks:
         return "(No relevant company documentation found.)"
     return "\n\n".join(
-        f"[Excerpt {idx + 1} | similarity={chunk.similarity:.2f}]\n{chunk.content}"
+        f"[Excerpt {idx + 1} | similarity={chunk.similarity:.2f}]\n{chunk.content[:max_chars_per_chunk]}"
         for idx, chunk in enumerate(chunks)
     )
 
@@ -148,7 +150,7 @@ def _run_with_fallback(
             except Exception as exc:
                 logger.warning("LLM provider %s (attempt %d) failed: %s", label, attempt + 1, exc)
                 if attempt == 0 and ("503" in str(exc) or "UNAVAILABLE" in str(exc)):
-                    time.sleep(1.5)
+                    time.sleep(0.8)
                     continue
                 break
 

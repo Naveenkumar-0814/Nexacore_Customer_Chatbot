@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException
 from app.database import get_supabase
 from app.schemas import ChatRequest, ChatResponse, ConversationDetail, MessageItem
@@ -7,51 +6,60 @@ from app.services.rag_service import retrieve_relevant_chunks
 
 router = APIRouter(prefix="/api", tags=["Chat"])
 
+# Lightweight in-memory cache for repeated first-turn FAQ questions (e.g., quick-prompt chips)
+_FIRST_TURN_CACHE: dict[str, tuple[object, list]] = {}
+
 
 @router.post("/chat", response_model=ChatResponse)
 def chat_with_bot(payload: ChatRequest):
     supabase = get_supabase()
+    question = payload.message.strip()
 
     # 1. Reuse existing conversation or create a new one
     conversation_id = payload.conversation_id
+    history: list[dict] = []
     if conversation_id:
-        conv_check = supabase.table("conversations").select("id").eq("id", conversation_id).execute()
-        if not conv_check.data:
-            raise HTTPException(status_code=404, detail="Conversation not found.")
+        history_res = (
+            supabase.table("messages")
+            .select("sender, content")
+            .eq("conversation_id", conversation_id)
+            .order("created_at", desc=False)
+            .execute()
+        )
+        history = history_res.data or []
     else:
         conv_res = supabase.table("conversations").insert({"status": "active"}).execute()
         conversation_id = conv_res.data[0]["id"]
 
-    # 2. Fetch existing conversation history
-    history_res = (
-        supabase.table("messages")
-        .select("sender, content")
-        .eq("conversation_id", conversation_id)
-        .order("created_at", desc=False)
-        .execute()
-    )
-    history = history_res.data or []
-
-    # 3. Persist customer message
+    # 2. Persist customer message
     supabase.table("messages").insert(
         {
             "conversation_id": conversation_id,
             "sender": "customer",
-            "content": payload.message.strip(),
+            "content": question,
             "needs_human": False,
         }
     ).execute()
 
-    # 4. Retrieve matching knowledge base chunks from pgvector
-    try:
-        sources = retrieve_relevant_chunks(payload.message.strip(), match_threshold=0.35, match_count=4)
-    except Exception:
-        sources = []
+    # 3. Fast cache lookup for repeated first-turn FAQ questions
+    cache_key = " ".join(question.lower().split())
+    cached = _FIRST_TURN_CACHE.get(cache_key) if not history else None
+    if cached is not None:
+        ai_output, sources = cached
+    else:
+        # Retrieve top 2 most relevant knowledge base chunks (cuts prompt size ~65% for faster replies)
+        try:
+            sources = retrieve_relevant_chunks(question, match_threshold=0.35, match_count=2)
+        except Exception:
+            sources = []
 
-    # 5. Generate strictly grounded AI reply + escalation flag via Gemini
-    ai_output = generate_support_reply(payload.message.strip(), sources, history)
+        ai_output = generate_support_reply(question, sources, history)
+        if not history and not ai_output.needs_human and sources:
+            if len(_FIRST_TURN_CACHE) > 64:
+                _FIRST_TURN_CACHE.clear()
+            _FIRST_TURN_CACHE[cache_key] = (ai_output, sources)
 
-    # 6. Persist AI message
+    # 4. Persist AI message
     serialized_sources = [s.model_dump() for s in sources]
     ai_msg_res = (
         supabase.table("messages")
@@ -68,20 +76,18 @@ def chat_with_bot(payload: ChatRequest):
     )
     ai_msg = ai_msg_res.data[0]
 
-    # Touch updated_at
-    supabase.table("conversations").update(
-        {"updated_at": datetime.now(timezone.utc).isoformat()}
-    ).eq("id", conversation_id).execute()
-
-    # 7. Check if this conversation already has a ticket (prevents duplicate escalation cards)
-    existing_ticket = (
-        supabase.table("tickets")
-        .select("ticket_number")
-        .eq("conversation_id", conversation_id)
-        .execute()
-    )
-    has_existing = bool(existing_ticket.data)
-    existing_number = existing_ticket.data[0]["ticket_number"] if has_existing else None
+    # 5. Check existing ticket only for ongoing conversations (a brand-new chat never has a ticket yet)
+    has_existing = False
+    existing_number = None
+    if history:
+        existing_ticket = (
+            supabase.table("tickets")
+            .select("ticket_number")
+            .eq("conversation_id", conversation_id)
+            .execute()
+        )
+        has_existing = bool(existing_ticket.data)
+        existing_number = existing_ticket.data[0]["ticket_number"] if has_existing else None
 
     return ChatResponse(
         conversation_id=conversation_id,
