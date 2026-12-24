@@ -44,6 +44,7 @@ export default function FloatingChatWidget({
   const [escalationReason, setEscalationReason] = useState(null);
   const [createdTicket, setCreatedTicket] = useState(null);
   const [error, setError] = useState("");
+  const [suggestions, setSuggestions] = useState(NEXACORE_QUICK_PROMPTS);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -100,6 +101,11 @@ export default function FloatingChatWidget({
       if (data.needs_human) {
         setNeedsHuman(true);
         setEscalationReason(data.escalation_reason);
+        setSuggestions([]);
+      } else if (Array.isArray(data.follow_up_questions) && data.follow_up_questions.length > 0) {
+        setSuggestions(data.follow_up_questions);
+      } else {
+        setSuggestions([]);
       }
     } catch (err) {
       setError(
@@ -125,6 +131,7 @@ export default function FloatingChatWidget({
     setEscalationReason(null);
     setCreatedTicket(null);
     setError("");
+    setSuggestions(NEXACORE_QUICK_PROMPTS);
   };
 
   // --- OPEN STATE (full-screen mobile, 380x600 floating card desktop) ---
@@ -197,10 +204,10 @@ export default function FloatingChatWidget({
           <div ref={bottomRef} />
         </div>
 
-        {/* Quick Prompts */}
-        {messages.length === 1 && (
+        {/* Quick Prompts & Dynamic Follow-up Suggestions */}
+        {!loading && !needsHuman && !createdTicket && suggestions.length > 0 && (
           <div className="flex flex-wrap gap-1.5 border-t border-slate-100 bg-white px-3.5 py-2.5">
-            {NEXACORE_QUICK_PROMPTS.map((prompt) => (
+            {suggestions.map((prompt) => (
               <button
                 key={prompt}
                 type="button"

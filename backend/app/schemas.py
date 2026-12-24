@@ -26,6 +26,10 @@ class ChatModelOutput(BaseModel):
         default=None,
         description="Short reason why a human agent is recommended, or null.",
     )
+    follow_up_questions: list[str] = Field(
+        default_factory=list,
+        description="2 to 3 short, helpful follow-up questions (max 9 words each) related to this topic.",
+    )
 
 
 class TicketMetadataOutput(BaseModel):
@@ -60,6 +64,7 @@ class ChatResponse(BaseModel):
     sources: list[SourceChunk] = []
     has_existing_ticket: bool = False
     existing_ticket_number: Optional[str] = None
+    follow_up_questions: list[str] = []
 
 
 class MessageItem(BaseModel):

@@ -92,6 +92,7 @@ def chat_with_bot(payload: ChatRequest):
         sources=sources,
         has_existing_ticket=has_existing,
         existing_ticket_number=existing_number,
+        follow_up_questions=[q.strip() for q in (ai_output.follow_up_questions or []) if q.strip()][:3],
     )
 
 
