@@ -1,7 +1,6 @@
 from functools import lru_cache
 import json
 import logging
-import time
 from typing import Type, TypeVar
 import httpx
 from google import genai
@@ -19,25 +18,83 @@ def _get_client() -> genai.Client:
     settings = get_settings()
     if not settings.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY is missing in backend/.env.")
-    return genai.Client(api_key=settings.gemini_api_key)
+    return genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=6000),
+    )
 
 
-def _format_history(history: list[dict], limit: int = 10) -> str:
+@lru_cache
+def _get_groq_http_client() -> httpx.Client:
+    return httpx.Client(timeout=8.0)
+
+
+@lru_cache
+def _get_ollama_http_client() -> httpx.Client:
+    return httpx.Client(timeout=45.0)
+
+
+def _format_history(history: list[dict], limit: int = 6) -> str:
     recent = history[-limit:]
     lines = []
     for msg in recent:
-        role = msg.get("sender", "customer").upper()
-        lines.append(f"{role}: {msg.get('content', '')}")
+        sender = msg.get("sender", "customer").lower()
+        role = sender.upper()
+        content = msg.get("content", "")
+        if sender == "ai" and len(content) > 260:
+            content = content[:260] + "..."
+        lines.append(f"{role}: {content}")
     return "\n".join(lines) if lines else "(No prior messages)"
 
 
-def _format_context(chunks: list[SourceChunk], max_chars_per_chunk: int = 3200) -> str:
+def _format_context(chunks: list[SourceChunk], max_chars_per_chunk: int = 1400) -> str:
     if not chunks:
         return "(No relevant company documentation found.)"
     return "\n\n".join(
         f"[Excerpt {idx + 1} | similarity={chunk.similarity:.2f}]\n{chunk.content[:max_chars_per_chunk]}"
         for idx, chunk in enumerate(chunks)
     )
+
+
+def _call_groq_json(
+    system_instruction: str,
+    prompt: str,
+    schema_cls: Type[T],
+    temperature: float = 0.2,
+) -> T:
+    """Call Groq OpenAI-compatible chat completions API with JSON object output."""
+    settings = get_settings()
+    if not settings.groq_api_key:
+        raise RuntimeError("GROQ_API_KEY is not configured.")
+
+    schema_json = json.dumps(schema_cls.model_json_schema())
+    groq_system = (
+        f"{system_instruction}\n\n"
+        f"Respond strictly with a valid JSON object matching this JSON schema:\n{schema_json}"
+    )
+
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {settings.groq_api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": settings.groq_model,
+        "temperature": temperature,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": groq_system},
+            {"role": "user", "content": prompt},
+        ],
+    }
+
+    client = _get_groq_http_client()
+    response = client.post(url, headers=headers, json=payload)
+    response.raise_for_status()
+    content = response.json()["choices"][0]["message"]["content"]
+
+    data = json.loads(content)
+    return schema_cls(**data)
 
 
 def _call_ollama_json(
@@ -64,10 +121,10 @@ def _call_ollama_json(
         ],
     }
 
-    with httpx.Client(timeout=45.0) as client:
-        response = client.post(url, json=payload)
-        response.raise_for_status()
-        content = response.json()["message"]["content"]
+    client = _get_ollama_http_client()
+    response = client.post(url, json=payload)
+    response.raise_for_status()
+    content = response.json()["message"]["content"]
 
     data = json.loads(content)
     return schema_cls(**data)
@@ -101,58 +158,67 @@ def _run_with_fallback(
     schema_cls: Type[T],
     temperature: float = 0.2,
 ) -> T | None:
-    """Try providers in priority order: Gemini -> Ollama (or Ollama -> Gemini when configured)."""
+    """Try providers in priority order with immediate failover on errors."""
     settings = get_settings()
-    gemini_models = [settings.gemini_model]
-    if "gemini-3.5-flash" not in gemini_models:
-        gemini_models.append("gemini-3.5-flash")
+    primary = settings.llm_primary.lower()
+
+    primary_gemini = settings.gemini_model
+    fallback_gemini = "gemini-3.5-flash" if primary_gemini != "gemini-3.5-flash" else None
+
+    def _gemini_step(model_name: str):
+        return (
+            f"gemini:{model_name}",
+            lambda m=model_name: _call_gemini_json(m, system_instruction, prompt, schema_cls, temperature),
+        )
+
+    def _groq_step():
+        return (
+            f"groq:{settings.groq_model}",
+            lambda: _call_groq_json(system_instruction, prompt, schema_cls, temperature),
+        )
+
+    def _ollama_step():
+        return (
+            f"ollama:{settings.ollama_model}",
+            lambda: _call_ollama_json(system_instruction, prompt, schema_cls, temperature),
+        )
 
     steps: list[tuple[str, callable]] = []
-    if settings.llm_primary.lower() == "ollama":
-        if settings.ollama_base_url:
-            steps.append(
-                (
-                    f"ollama:{settings.ollama_model}",
-                    lambda: _call_ollama_json(system_instruction, prompt, schema_cls, temperature),
-                )
-            )
+    if primary == "groq":
+        if settings.groq_api_key:
+            steps.append(_groq_step())
         if settings.gemini_api_key:
-            for model_name in gemini_models:
-                steps.append(
-                    (
-                        f"gemini:{model_name}",
-                        lambda m=model_name: _call_gemini_json(m, system_instruction, prompt, schema_cls, temperature),
-                    )
-                )
+            steps.append(_gemini_step(primary_gemini))
+            if fallback_gemini:
+                steps.append(_gemini_step(fallback_gemini))
+        if settings.ollama_base_url:
+            steps.append(_ollama_step())
+    elif primary == "ollama":
+        if settings.ollama_base_url:
+            steps.append(_ollama_step())
+        if settings.groq_api_key:
+            steps.append(_groq_step())
+        if settings.gemini_api_key:
+            steps.append(_gemini_step(primary_gemini))
+            if fallback_gemini:
+                steps.append(_gemini_step(fallback_gemini))
     else:
         if settings.gemini_api_key:
-            for model_name in gemini_models:
-                steps.append(
-                    (
-                        f"gemini:{model_name}",
-                        lambda m=model_name: _call_gemini_json(m, system_instruction, prompt, schema_cls, temperature),
-                    )
-                )
+            steps.append(_gemini_step(primary_gemini))
+        if settings.groq_api_key:
+            steps.append(_groq_step())
+        if settings.gemini_api_key and fallback_gemini:
+            steps.append(_gemini_step(fallback_gemini))
         if settings.ollama_base_url:
-            steps.append(
-                (
-                    f"ollama:{settings.ollama_model}",
-                    lambda: _call_ollama_json(system_instruction, prompt, schema_cls, temperature),
-                )
-            )
+            steps.append(_ollama_step())
 
     for label, fn in steps:
-        for attempt in range(2):
-            try:
-                result = fn()
-                logger.info("LLM response served by %s", label)
-                return result
-            except Exception as exc:
-                logger.warning("LLM provider %s (attempt %d) failed: %s", label, attempt + 1, exc)
-                if attempt == 0 and ("503" in str(exc) or "UNAVAILABLE" in str(exc)):
-                    time.sleep(0.8)
-                    continue
-                break
+        try:
+            result = fn()
+            logger.info("LLM response served by %s", label)
+            return result
+        except Exception as exc:
+            logger.warning("LLM provider %s failed; failing over immediately: %s", label, exc)
 
     return None
 
