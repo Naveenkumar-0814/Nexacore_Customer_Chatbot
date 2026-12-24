@@ -7,7 +7,6 @@ import {
   LogOut,
   RefreshCw,
   Search,
-  Sparkles,
   Ticket,
 } from "lucide-react";
 import { fetchAnalytics, fetchDocuments, fetchTickets } from "../api/client";
@@ -78,9 +77,11 @@ export default function DashboardPage() {
       <header className="border-b border-[#C5A059]/30 bg-[#0B1221] text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#C5A059]/50 bg-[#C5A059]/15 text-[#C5A059]">
-              <Sparkles className="h-4 w-4" />
-            </div>
+            <img
+              src="/nexacore-logo.png"
+              alt="NexaCore IT PRO"
+              className="h-9 w-auto rounded-lg bg-white px-2 py-0.5 object-contain shadow-sm"
+            />
             <div>
               <h1 className="text-sm font-bold text-white">NexaCore Support Dashboard</h1>
               <p className="text-[11px] text-slate-300">Tickets, Reports &amp; Knowledge Base</p>

@@ -285,9 +285,16 @@ export default function NexaCoreChatWidget({
             {messages.map((msg) => {
               const isUser = msg.sender === "customer";
               return (
-                <div key={msg.id} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
+                <div key={msg.id} className={`flex items-start gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
+                  {!isUser && (
+                    <img
+                      src={avatarUrl}
+                      alt="NexaCore AI"
+                      className="h-7 w-7 shrink-0 rounded-full border border-[#C5A059]/70 object-cover shadow-sm"
+                    />
+                  )}
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
                       isUser
                         ? "rounded-tr-sm bg-[#0B1221] text-white"
                         : "rounded-tl-sm border border-slate-200 bg-white text-slate-800 shadow-sm"

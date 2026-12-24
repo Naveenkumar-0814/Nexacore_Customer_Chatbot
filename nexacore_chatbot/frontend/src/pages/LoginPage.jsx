@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Shield } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 export default function LoginPage() {
@@ -33,14 +33,14 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0B1221] px-4">
       <div className="w-full max-w-sm rounded-2xl border border-[#C5A059]/30 bg-white p-7 shadow-2xl">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B1221] text-[#C5A059]">
-            <Shield className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-[#0B1221]">NexaCore Staff Portal</h1>
-            <p className="text-xs text-slate-500">Protected by Supabase Auth</p>
-          </div>
+        <div className="mb-6 flex flex-col items-center text-center">
+          <img
+            src="/nexacore-logo.png"
+            alt="NexaCore IT PRO"
+            className="mb-3 h-16 w-auto object-contain"
+          />
+          <h1 className="text-base font-bold text-[#0B1221]">NexaCore Staff Portal</h1>
+          <p className="text-xs text-slate-500">Protected by Supabase Auth</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">

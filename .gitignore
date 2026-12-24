@@ -1,19 +1,23 @@
 # Environment secrets
 .env
+**/.env
 *.env.local
-backend/.env
-frontend/.env
+**/*.env.local
 
 # Python
 __pycache__/
+**/__pycache__/
 *.py[cod]
 .venv/
+**/.venv/
 venv/
+**/venv/
 
 # Node / Vite
 node_modules/
-frontend/dist/
+**/node_modules/
 dist/
+**/dist/
 *.log
 
 # OS / IDE / temp files
@@ -24,4 +28,11 @@ Thumbs.db
 ~$*
 
 # Large raw PDFs (indexed into Supabase pgvector)
-sample_docs/NexaCore_Service_Portfolio.pdf
+**/sample_docs/NexaCore_Service_Portfolio.pdf
+**/sample_docs/TrueTecs_Service_Portfolio.pdf
+
+# Separate GitHub repository (Naveenkumar-0814/true-tech-chatbot)
+true_tech_chatbot/
+
+# Non-README markdown docs (kept local)
+PROJECT_REPORT.docx

@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { pingHealth } from "../api/client";
 import FloatingChatWidget from "../components/chat/FloatingChatWidget";
 
@@ -13,13 +13,12 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#0B1221] text-white">
       <header className="border-b border-[#C5A059]/20 bg-[#0B1221]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#C5A059]/50 bg-[#C5A059]/15 text-[#C5A059]">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <span className="text-sm font-bold tracking-tight text-white">
-              NexaCore IT PRO
-            </span>
+          <div className="flex items-center gap-3">
+            <img
+              src="/nexacore-logo.png"
+              alt="NexaCore IT PRO"
+              className="h-10 w-auto rounded-lg bg-white px-2 py-1 object-contain shadow-sm"
+            />
           </div>
 
           <Link

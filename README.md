@@ -1,71 +1,51 @@
 # AI-Powered Customer Support Chatbot & Ticket Management System
 
-A reusable, full-stack template for an AI customer support platform featuring **RAG knowledge-base chat**, **automatic human escalation**, **AI ticket classification & summarization**, **n8n email notifications**, and a **protected staff analytics dashboard**.
+This repository contains two standalone AI-powered customer support chatbot and ticket management applications under one parent folder, sharing the same FastAPI + React + Supabase `pgvector` + Groq/Gemini/Ollama + n8n architecture.
 
-## Architecture
-
-| Layer | Stack |
-|---|---|
-| **Frontend** | React (Vite) + Tailwind CSS + Lucide React + Recharts + axios |
-| **Backend** | FastAPI (Python 3.11) + Pydantic + `pypdf` |
-| **Database, Vectors & Auth** | Supabase (PostgreSQL + `pgvector` + Supabase Auth) |
-| **Embeddings** | Gemini API (`gemini-embedding-001`, 384-dim) |
-| **LLM** | Gemini API (`gemini-3.5-flash-lite` + `gemini-3.5-flash` fallback, structured JSON output) |
-| **Email Automation** | Hosted n8n Webhook *(future option: Resend)* |
-| **Deployment** | Vercel (Frontend) + Render (Backend Docker) + Supabase (DB) |
-
-## Project Structure
+## Structure
 
 ```text
-├── backend/                # FastAPI API, RAG, Gemini chat + embeddings, n8n webhook, Dockerfile
-├── frontend/               # React + Vite chatbot widget, API proxy & staff dashboard
-├── supabase/schema.sql     # PostgreSQL + pgvector (HNSW) tables & match_documents RPC
-├── sample_docs/            # Sample company FAQ & policy markdown files for quick testing
-├── n8n/                    # Importable n8n workflow JSON (customer + staff Gmail alerts)
-└── implementation_plan.md  # Detailed architecture & requirement mapping
+AI-Powered Customer Support Chatbot & Ticket Management System/
+├── nexacore_chatbot/          # NexaCore IT PRO (https://nexacoreit.in/)
+│   ├── backend/               # FastAPI API (default port 8000)
+│   ├── frontend/              # React 18 + Vite + Tailwind (default port 5173)
+│   ├── embed/                 # Drop-in NexaCoreChatWidget.tsx
+│   ├── n8n/                   # Ticket email notification workflow
+│   ├── sample_docs/           # Knowledge base documents
+│   ├── supabase/schema.sql    # PostgreSQL + pgvector HNSW schema
+│   └── docker-compose.yml     # Hostinger VPS deployment (port 8000)
+│
+├── true_tech_chatbot/         # TrueTechs LLC (https://truetecs.in/)
+│   ├── backend/               # FastAPI API (default port 8001)
+│   ├── frontend/              # React 18 + Vite + Tailwind (default port 5174)
+│   ├── embed/                 # Drop-in TrueTechsChatWidget.tsx
+│   ├── n8n/                   # TrueTechs ticket email workflow
+│   ├── sample_docs/           # TrueTechs company info & AI Automation Atlas PDF
+│   ├── supabase/schema.sql    # PostgreSQL + pgvector HNSW schema
+│   └── docker-compose.yml     # Deployment (port 8001)
+│
+└── PROJECT_REPORT.docx        # Project report document
 ```
 
 ## Quick Start
 
-### 1. Supabase Setup
-1. Create a new Supabase project.
-2. Open the **SQL Editor** and run [supabase/schema.sql](supabase/schema.sql).
-3. Go to **Authentication → Users** and create at least one staff account for dashboard login.
-4. Copy your **Project URL** (`https://<ref>.supabase.co`, without `/rest/v1/`), **Publishable / anon key**, and **Secret / service_role key** (Settings → API Keys).
-   - Auth tokens are verified via Supabase `auth.get_user()`, supporting both legacy HS256 and modern ES256 signing keys.
+### 1. NexaCore Chatbot (`nexacore_chatbot/`)
+- **Backend (`:8000`):** `cd nexacore_chatbot/backend && .venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000`
+- **Frontend (`:5173`):** `cd nexacore_chatbot/frontend && node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173`
 
-### 2. Backend Setup (FastAPI)
-```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate      # Windows (or source .venv/bin/activate on macOS/Linux)
-pip install -r requirements.txt
-copy .env.example .env      # Fill in Supabase, Gemini, HF, and n8n values
-uvicorn app.main:app --reload --port 8000
-```
-- Interactive Swagger docs: `http://localhost:8000/docs`
-- Health check: `http://localhost:8000/health`
+### 2. TrueTechs Chatbot (`true_tech_chatbot/`)
+1. Copy `backend/.env.example` → `backend/.env` and `frontend/.env.example` → `frontend/.env`, then fill in your TrueTechs Supabase, Groq/Gemini, and n8n credentials.
+2. Run `supabase/schema.sql` in your TrueTechs Supabase project.
+3. Index the knowledge base:
+   ```powershell
+   cd true_tech_chatbot/backend
+   python -m venv .venv
+   .venv\Scripts\pip.exe install -r requirements.txt
+   .venv\Scripts\python.exe scripts\ingest_truetechs_atlas.py
+   ```
+4. **Backend (`:8001`):** `.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001`
+5. **Frontend (`:5174`):** `cd true_tech_chatbot/frontend && npm install && node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5174`
+6. **Embed on `truetecs.in`:** Copy `embed/TrueTechsChatWidget.tsx` and `frontend/public/truetechs-bot.{png,jpg}` into the website repository. The widget defaults to `bottom-[138px] right-[22px]` so it sits cleanly above the WhatsApp button and scroll-to-top control.
 
-### 3. Frontend Setup (React + Vite)
-```bash
-cd frontend
-npm install
-copy .env.example .env      # Set VITE_API_BASE_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
-npm run dev
-```
-- Chatbot UI: `http://localhost:5173/`
-- Staff Login: `http://localhost:5173/login`
-- Dashboard: `http://localhost:5173/dashboard`
-
-### 4. n8n Email Automation
-1. Import [n8n/ticket_notification_workflow.json](n8n/ticket_notification_workflow.json) into your hosted n8n instance.
-2. Connect your Gmail/SMTP credentials to both email nodes and update the staff recipient email address.
-3. Activate (**Publish**) the workflow and copy the **Production URL** (uses `/webhook/`, not `/webhook-test/`) into `N8N_WEBHOOK_URL` in `backend/.env`.
-
-### 5. Load Sample Knowledge Base
-Log in to `/dashboard`, open the **Knowledge Base** tab, and upload the files from `sample_docs/` (`acme_cloud_faq.md`, `refund_and_sla_policy.md`).
-
-## Deployment
-- **Backend (Render):** Deploy `backend/` as a Docker Web Service using `backend/Dockerfile` and set all variables from `backend/.env.example`.
-- **Frontend (Vercel):** Set root directory to `frontend`, build command `npm run build`, output `dist`, and set variables from `frontend/.env.example`.
-- Update `CORS_ORIGINS` and `DASHBOARD_URL` in Render to match your live Vercel URL.
+## Note on Windows Paths with `&`
+Because the parent folder name contains `&`, `npm run dev` / `npm run build` may fail inside `cmd.exe`. Use `node node_modules/vite/bin/vite.js` (or `node node_modules/vite/bin/vite.js build`) directly.
