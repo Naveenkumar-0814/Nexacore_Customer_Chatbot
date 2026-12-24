@@ -2,6 +2,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from app.database import get_supabase
@@ -73,7 +74,6 @@ def _safe_retrieve_chunks(question: str) -> list:
 
 @router.post("/chat", response_model=ChatResponse)
 def chat_with_bot(payload: ChatRequest, background_tasks: BackgroundTasks):
-    supabase = get_supabase()
     question = payload.message.strip()
     cache_key = " ".join(question.lower().split())
 
@@ -89,24 +89,44 @@ def chat_with_bot(payload: ChatRequest, background_tasks: BackgroundTasks):
         user_msg_id = str(uuid4())
 
         def _fetch_history():
-            res = (
-                supabase.table("messages")
-                .select("id, sender, content")
-                .eq("conversation_id", conversation_id)
-                .order("created_at", desc=True)
-                .limit(6)
-                .execute()
-            )
-            return res.data or []
+            for attempt in range(2):
+                try:
+                    res = (
+                        get_supabase()
+                        .table("messages")
+                        .select("id, sender, content")
+                        .eq("conversation_id", conversation_id)
+                        .order("created_at", desc=True)
+                        .limit(6)
+                        .execute()
+                    )
+                    return res.data or []
+                except httpx.TransportError:
+                    if attempt == 1:
+                        raise
+                    logger.warning(
+                        "Transient transport error fetching history for %s; retrying once",
+                        conversation_id,
+                    )
 
         def _check_ticket():
-            res = (
-                supabase.table("tickets")
-                .select("ticket_number")
-                .eq("conversation_id", conversation_id)
-                .execute()
-            )
-            return res.data or []
+            for attempt in range(2):
+                try:
+                    res = (
+                        get_supabase()
+                        .table("tickets")
+                        .select("ticket_number")
+                        .eq("conversation_id", conversation_id)
+                        .execute()
+                    )
+                    return res.data or []
+                except httpx.TransportError:
+                    if attempt == 1:
+                        raise
+                    logger.warning(
+                        "Transient transport error checking ticket for %s; retrying once",
+                        conversation_id,
+                    )
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             history_future = pool.submit(_fetch_history)
@@ -158,12 +178,12 @@ def chat_with_bot(payload: ChatRequest, background_tasks: BackgroundTasks):
         # Brand-new conversation: check first-turn FAQ cache before RAG/LLM
         cached = _FIRST_TURN_CACHE.get(cache_key)
         if cached is not None:
-            conv_res = supabase.table("conversations").insert({"status": "active"}).execute()
+            conv_res = get_supabase().table("conversations").insert({"status": "active"}).execute()
             conversation_id = conv_res.data[0]["id"]
             ai_output, sources = cached
         else:
             def _create_conversation():
-                res = supabase.table("conversations").insert({"status": "active"}).execute()
+                res = get_supabase().table("conversations").insert({"status": "active"}).execute()
                 return res.data[0]["id"]
 
             with ThreadPoolExecutor(max_workers=2) as pool:
